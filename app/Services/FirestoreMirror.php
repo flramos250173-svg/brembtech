@@ -19,13 +19,20 @@ class FirestoreMirror
         'product_comments', 'activity_logs', 'payments', 'order_items', 'orders', 'products', 'users',
     ];
 
-    public function __construct(private FirestoreDocumentStore $store) {}
+    public function __construct(
+        private FirestoreDocumentStore $store,
+        private NeocitiesStorage $files,
+    ) {}
 
     public function save(Model $model): void
     {
         if (! $this->store->isEnabled() || ! in_array($model->getTable(), self::TABLES, true) || ! $model->getKey()) return;
 
-        $this->store->set($model->getTable(), (string) $model->getKey(), $model->getAttributes());
+        $this->store->set(
+            $model->getTable(),
+            (string) $model->getKey(),
+            $this->withPublicImageUrls($model->getTable(), $model->getAttributes()),
+        );
     }
 
     public function delete(Model $model): void
@@ -40,11 +47,32 @@ class FirestoreMirror
         DB::afterCommit(function () use ($table, $id): void {
             $row = DB::table($table)->where('id', $id)->first();
             if ($row) {
-                $this->store->set($table, (string) $id, (array) $row);
+                $this->store->set($table, (string) $id, $this->withPublicImageUrls($table, (array) $row));
             } else {
                 $this->store->delete($table, (string) $id);
             }
         });
+    }
+
+    public function syncPublicImageUrls(): void
+    {
+        if (! $this->store->isEnabled()) {
+            return;
+        }
+
+        foreach (DB::table('products')->whereNotNull('image_path')->get(['id', 'image_path']) as $product) {
+            $url = $this->files->publicUrl($product->image_path);
+            if ($url !== null && $url !== $product->image_path) {
+                $this->store->setField('products', (string) $product->id, 'image_path', $url);
+            }
+        }
+
+        foreach (DB::table('users')->whereNotNull('profile_photo_path')->get(['id', 'profile_photo_path']) as $user) {
+            $url = $this->files->publicUrl($user->profile_photo_path);
+            if ($url !== null && $url !== $user->profile_photo_path) {
+                $this->store->setField('users', (string) $user->id, 'profile_photo_path', $url);
+            }
+        }
     }
 
     public function restoreOrInitialize(): string
@@ -60,7 +88,7 @@ class FirestoreMirror
                     if ($table === 'users' && $this->hashPlaintextPassword($row)) {
                         DB::table('users')->where('id', $row['id'])->update(['password' => $row['password']]);
                     }
-                    $this->store->set($table, (string) $row['id'], $row);
+                    $this->store->set($table, (string) $row['id'], $this->withPublicImageUrls($table, $row));
                 }
             }
             $this->store->set('_app_meta', 'sqliteMirrorInitialized', ['initialized_at' => now()->toIso8601String()]);
@@ -122,5 +150,20 @@ class FirestoreMirror
         $row['password'] = Hash::make($password);
 
         return true;
+    }
+
+    private function withPublicImageUrls(string $table, array $row): array
+    {
+        $field = match ($table) {
+            'products' => 'image_path',
+            'users' => 'profile_photo_path',
+            default => null,
+        };
+
+        if ($field !== null && ! empty($row[$field])) {
+            $row[$field] = $this->files->publicUrl((string) $row[$field]) ?? $row[$field];
+        }
+
+        return $row;
     }
 }

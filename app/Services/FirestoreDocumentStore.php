@@ -32,6 +32,13 @@ class FirestoreDocumentStore
         if (! $response->successful()) throw new FirebaseUnavailableException('Firestore write failed with HTTP '.$response->status().'.');
     }
 
+    public function setField(string $collection, string $id, string $field, mixed $value): void
+    {
+        $url = $this->documentUrl($collection, $id).'?updateMask.fieldPaths='.rawurlencode($field);
+        $response = $this->request()->patch($url, ['fields' => [$field => $this->encodeValue($value)]]);
+        if (! $response->successful()) throw new FirebaseUnavailableException('Firestore field update failed with HTTP '.$response->status().'.');
+    }
+
     public function delete(string $collection, string $id): void
     {
         $response = $this->request()->delete($this->documentUrl($collection, $id));

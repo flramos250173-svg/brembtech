@@ -42,11 +42,12 @@ class NeocitiesStorage
 
     public function delete(string $path): void
     {
-        if (! $this->isManagedPath($path)) {
+        $managedPath = $this->managedPath($path);
+        if ($managedPath === null) {
             return;
         }
 
-        if (! $this->exists($path)) {
+        if (! $this->exists($managedPath)) {
             return;
         }
 
@@ -54,7 +55,7 @@ class NeocitiesStorage
             ->asForm()
             ->acceptJson()
             ->timeout(20)
-            ->post('https://neocities.org/api/delete', ['filenames[]' => $path]);
+            ->post('https://neocities.org/api/delete', ['filenames[]' => $managedPath]);
 
         if (! $response->successful() || $response->json('result') !== 'success') {
             throw new NeocitiesUnavailableException('Neocities delete failed with HTTP '.$response->status().'.');
@@ -63,6 +64,11 @@ class NeocitiesStorage
 
     public function exists(string $path): bool
     {
+        $path = $this->managedPath($path);
+        if ($path === null) {
+            return false;
+        }
+
         $directory = dirname($path);
         $response = Http::withToken($this->apiKey())
             ->acceptJson()
@@ -110,11 +116,16 @@ class NeocitiesStorage
             return null;
         }
 
-        if ($this->isManagedPath($path) && ! str_starts_with($path, 'private/')) {
-            return rtrim(config('services.neocities.site_url'), '/').'/'.implode('/', array_map('rawurlencode', explode('/', $path)));
+        $managedPath = $this->managedPath($path);
+        if ($managedPath === null || str_starts_with($managedPath, 'private/')) {
+            return null;
         }
 
-        return null;
+        if (filter_var($path, FILTER_VALIDATE_URL)) {
+            return $path;
+        }
+
+        return rtrim(config('services.neocities.site_url'), '/').'/'.implode('/', array_map('rawurlencode', explode('/', $managedPath)));
     }
 
     private function encrypt(string $contents): string
@@ -163,10 +174,26 @@ class NeocitiesStorage
         return $key;
     }
 
-    private function isManagedPath(string $path): bool
+    private function managedPath(string $path): ?string
     {
+        if (filter_var($path, FILTER_VALIDATE_URL)) {
+            $url = parse_url($path);
+            $siteHost = parse_url((string) config('services.neocities.site_url'), PHP_URL_HOST);
+            if (($url['scheme'] ?? null) !== 'https' || strtolower($url['host'] ?? '') !== strtolower((string) $siteHost)) {
+                return null;
+            }
+            $path = rawurldecode(ltrim($url['path'] ?? '', '/'));
+        }
+
+        $path = trim(str_replace('\\', '/', $path), '/');
+        if ($path === '' || str_contains($path, '..')) {
+            return null;
+        }
+
         return str_starts_with($path, 'products/')
             || str_starts_with($path, 'profile-photos/')
-            || str_starts_with($path, 'private/');
+            || str_starts_with($path, 'private/')
+            ? $path
+            : null;
     }
 }

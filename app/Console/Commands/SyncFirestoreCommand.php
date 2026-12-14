@@ -13,6 +13,7 @@ class SyncFirestoreCommand extends Command
     public function handle(FirestoreMirror $mirror): int
     {
         $this->info($mirror->restoreOrInitialize());
+        $mirror->syncPublicImageUrls();
         return self::SUCCESS;
     }
 }

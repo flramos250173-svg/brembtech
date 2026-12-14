@@ -35,4 +35,9 @@ return [
         ],
     ],
 
+    'neocities' => [
+        'api_key' => env('NEOCITIES_API_KEY'),
+        'site_url' => env('NEOCITIES_SITE_URL', 'https://felix123.neocities.org/'),
+    ],
+
 ];

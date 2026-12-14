@@ -410,7 +410,7 @@
                                 @if ($payment->order?->payment_proof)
                                     <div style="margin-top:8px;">
                                         <a
-                                            href="{{ asset('storage/' . $payment->order->payment_proof) }}"
+                                            href="{{ route('files.show', ['path' => $payment->order->payment_proof]) }}"
                                             target="_blank"
                                             rel="noopener noreferrer"
                                             style="color:#198754;font-weight:600;"

@@ -13,7 +13,7 @@ class User extends Authenticatable
     use HasFactory, Notifiable, SoftDeletes;
 
     protected $fillable = [
-        'name', 'email', 'password', 'role', 'phone', 'address', 'profile_photo_path',
+        'name', 'email', 'password', 'role', 'phone', 'address', 'profile_photo_path', 'firebase_uid',
         'delivery_id_document_path', 'delivery_license_document_path',
         'delivery_requirements_status', 'delivery_requirements_note',
         'delivery_latitude', 'delivery_longitude', 'delivery_location_updated_at',

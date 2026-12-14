@@ -6,6 +6,7 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Illuminate\Session\TokenMismatchException;
 use Illuminate\Support\Facades\Auth;
+use App\Exceptions\FirebaseUnavailableException;
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\TrackLastSeen;
 
@@ -25,6 +26,18 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->validateCsrfTokens(except: ['logout']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->render(function (FirebaseUnavailableException|\Illuminate\Http\Client\ConnectionException $exception, Request $request) {
+            report($exception);
+
+            if ($request->expectsJson()) {
+                return response()->json(['message' => 'A connected service is temporarily unavailable. Please try again shortly.'], 503)
+                    ->header('Retry-After', '30');
+            }
+
+            return response('A connected service is temporarily unavailable. Please try again shortly.', 503)
+                ->header('Retry-After', '30');
+        });
+
         $exceptions->render(function (TokenMismatchException $exception, Request $request) {
             if (!$request->isMethod('post') || !$request->routeIs('logout')) {
                 return null;

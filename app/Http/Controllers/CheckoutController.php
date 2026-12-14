@@ -6,9 +6,10 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Payment;
 use App\Models\Product;
+use App\Services\FirestoreMirror;
+use App\Services\NeocitiesStorage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 class CheckoutController extends Controller
@@ -54,7 +55,13 @@ class CheckoutController extends Controller
                 'order_id' => $order->id, 'method' => $data['payment_method'],
                 'amount' => $subtotal, 'status' => 'pending',
             ]);
-            $locked->decrement('stock', (int)$data['quantity']);
+            $stockUpdated = Product::whereKey($locked->id)
+                ->where('stock', '>=', (int) $data['quantity'])
+                ->decrement('stock', (int) $data['quantity']);
+            if (! $stockUpdated) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['quantity' => 'Hindi sapat ang stock.']);
+            }
+            app(FirestoreMirror::class)->syncAfterCommit('products', $locked->id);
             return $order;
         });
 
@@ -68,7 +75,7 @@ class CheckoutController extends Controller
         return view('checkout.payment-instructions', compact('order'));
     }
 
-    public function uploadPaymentProof(Request $request, Order $order)
+    public function uploadPaymentProof(Request $request, Order $order, NeocitiesStorage $files)
     {
         $this->authorizeOrderOwnerOrAdmin($request, $order);
         abort_if($order->payment_method === 'cod', 422, 'Hindi kailangan ng receipt para sa COD.');
@@ -79,16 +86,17 @@ class CheckoutController extends Controller
             'payment_reference' => ['required','string','max:120'],
             'payment_proof' => ['required','image','mimes:jpg,jpeg,png,webp','max:5120'],
         ]);
-        $path = $request->file('payment_proof')->store('payment-proofs', 'public');
-        if ($order->payment_proof && Storage::disk('public')->exists($order->payment_proof)) {
-            Storage::disk('public')->delete($order->payment_proof);
-        }
+        $path = $files->upload($request->file('payment_proof'), 'payment-proofs');
+        $oldProof = $order->payment_proof;
         DB::transaction(function () use ($order, $data, $path) {
             $order->update(['payment_reference' => $data['payment_reference'], 'payment_proof' => $path, 'payment_status' => 'under_review']);
             $order->payment()->update([
                 'reference_number' => $data['payment_reference'], 'proof_path' => $path, 'status' => 'pending',
             ]);
+            $paymentId = $order->payment()->value('id');
+            if ($paymentId) app(FirestoreMirror::class)->syncAfterCommit('payments', $paymentId);
         });
+        if ($oldProof) $files->delete($oldProof);
         return redirect()->route('orders.payment', $order)->with('success', 'Na-upload ang proof. Hintayin ang seller verification.');
     }
 

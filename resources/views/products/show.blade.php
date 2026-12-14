@@ -287,7 +287,7 @@
         <div class="detail-image">
             @if ($product->image_path)
                 <img
-                    src="{{ asset('storage/' . $product->image_path) }}"
+                    src="{{ app(\App\Services\NeocitiesStorage::class)->publicUrl($product->image_path) }}"
                     alt="{{ $product->name }}"
                 >
             @else

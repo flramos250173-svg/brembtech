@@ -1,8 +1,9 @@
 # Deployment Guide
 
-The application builds as a Docker image and deploys from GitHub to Render.
-Production uses SQLite and Laravel's local filesystem; no external database or
-cloud file-storage service is configured.
+The application builds as a Docker image and deploys from GitHub to Render's
+free web-service tier. Firestore is the durable store for marketplace records,
+Neocities keeps uploads, and SQLite is rebuilt as a local query cache on
+each service start. Firebase Authentication handles sign-in.
 
 ## Deploy from GitHub to Render
 
@@ -13,31 +14,58 @@ cloud file-storage service is configured.
    apply its `render.yaml`.
 3. Use the `brembtech` web service created by the Blueprint. Commits to the
    connected branch trigger a new deploy.
-4. Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in the service environment. Optionally
-   set `ADMIN_NAME`. The password is only used when creating the account.
-5. After deploy, open the service URL and sign in. The health check is `GET /up`.
+4. Add a Render Secret File named `firebase-service.json`. The app reads it from
+   `/etc/secrets/firebase-service.json`; `.dockerignore` keeps it out of the
+   Docker image. Set `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and optionally
+   `ADMIN_NAME` in the service environment. At startup the service-account key
+   seeds or updates the matching Firebase Auth admin account and the Laravel
+   admin row.
+5. In Firebase Console for project `app-73-3070b`, create the Firestore
+   database if it does not exist. Set `NEOCITIES_API_KEY` in the Render service
+   environment, then add the Render
+   service hostname under **Authentication → Settings → Authorized domains**.
+   The app enables email/password sign-in and seeds the admin account at
+   startup. Configure Google once in Firebase Console with its OAuth client ID
+   and secret; the app enables that provider configuration at startup.
+6. Publish the included Firestore rules with the Firebase CLI:
+
+   ```bash
+   firebase deploy --only firestore:rules --project app-73-3070b
+   ```
+
+7. After deploy, open the service URL and sign in. The health check is `GET /up`.
 
 The Blueprint generates `APP_KEY`; Render supplies the public service URL. The
 container builds frontend assets and production Composer dependencies, runs
-pending migrations on startup, creates/promotes the optional admin, and caches
-the application configuration.
+pending migrations, restores SQLite records from Firestore, provisions the
+admin identity, and caches the application configuration on startup.
 
-## Persistent local data on Render
+The Firebase web configuration in `render.yaml` is public client configuration.
+The Laravel server verifies Firebase ID token signatures against Google's
+published certificates before creating its own session. Firestore's private
+server collections are written with the Render Secret File credentials; client
+rules expose only each user's limited profile. Admin roles are stored in the
+server-managed users collection and cannot be changed by a client profile write.
 
-The Blueprint attaches a 1 GB persistent disk at
-`/var/www/html/storage`. SQLite, product/profile images, payment and delivery
-proofs, private delivery documents, sessions, and file cache are stored on this
-disk. Laravel serves public uploads through its `public/storage` symlink.
+The Firestore sync command seeds collections from the current SQLite database
+on its first run. On later starts it restores the disposable SQLite query cache
+from Firestore. The Render free filesystem is ephemeral and the app stores new
+uploads in Neocities; temporary local sessions are expected to reset
+after an instance restart. Free web services can sleep after inactivity and
+have a cold start when the next request arrives.
 
-Render persistent disks require a paid web-service plan. The Blueprint uses
-Render's Starter plan; a free service has only ephemeral storage and will lose
-local database and upload files when it restarts or redeploys. The SQLite
-database is intended for a single running web instance. Back up the disk
-regularly; the disk is not a substitute for backups.
+Existing Laravel users can sign in once with their current email/password. If
+their Firebase account does not exist yet, the app creates it after Laravel
+validates the existing credentials, then links the Firebase UID to the existing
+Laravel role and data.
 
-If replacing an existing deployment, this configuration does not import data
-from its old database or upload directory. Export and migrate any existing
-records and files before switching the live service.
+Grant the service account access to Firestore data and Firebase Authentication
+administration. The key file must be named exactly
+`firebase-service.json` in Render Secret Files. Never commit the file or copy it
+into the image. If the current deployment has an attached disk, first deploy
+this code while that disk is still attached: startup recovers Firestore data.
+Remove the disk only after confirming legacy uploads have been moved to
+Neocities and verified.
 
 ## Local development
 
@@ -62,10 +90,10 @@ instead of putting production secrets in GitHub.
 
 - **Build fails:** check the Render build logs; the Docker image installs PHP,
   SQLite, Composer, and Node dependencies and builds Vite assets.
-- **Health check fails:** inspect service logs and verify the persistent disk
-  is attached and writable. Startup runs migrations before Apache starts.
-- **Uploads return 404:** confirm `php artisan storage:link` completed and the
-  files exist under `storage/app/public` on the persistent disk.
-- **Data disappears:** verify the service is on a paid plan with the Blueprint
-  disk attached. A free/ephemeral service cannot retain local data across
-  restarts.
+- **Health check fails:** inspect service logs. Confirm the Secret File name,
+  Firebase service-account project, Firestore database, and service-account IAM
+  permissions for Firestore and Firebase Authentication.
+- **Uploads fail:** confirm `NEOCITIES_API_KEY` is set in Render and the site
+  has room and permits the uploaded file type.
+- **Data disappears:** inspect Firestore collections and verify `FIRESTORE_SYNC_ENABLED=true`.
+  Do not rely on SQLite or the Render filesystem for durable data on the free tier.

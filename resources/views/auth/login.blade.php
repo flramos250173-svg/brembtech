@@ -39,13 +39,15 @@
         <div class="form-side"><div class="auth-card">
             <p class="eyebrow">Welcome back</p><h1>Sign in</h1><p class="subtitle">Enter your account details to continue shopping.</p>
             @if($errors->any())<div class="error" role="alert">{{ $errors->first() }}</div>@endif
-            <form method="POST" action="{{ route('login') }}">
+            <form method="POST" action="{{ route('login') }}" data-firebase-login data-session-url="{{ route('firebase.session') }}" data-link-url="{{ route('firebase.link') }}">
                 @csrf
                 <div class="field"><label for="email">Email address</label><input type="email" id="email" name="email" value="{{ old('email') }}" placeholder="you@example.com" required autocomplete="email" autofocus></div>
                 <div class="field"><label for="password">Password</label><div class="password"><input type="password" id="password" name="password" placeholder="Enter your password" required autocomplete="current-password"><button type="button" class="password-toggle" data-password-toggle="password" aria-label="Show password" aria-pressed="false">Show</button></div></div>
                 <div class="options"><label class="remember"><input type="checkbox" name="remember" value="1"> Remember me</label><a href="{{ route('password.request') }}">Forgot password?</a></div>
                 <button class="submit" type="submit">Login <span aria-hidden="true">→</span></button>
             </form>
+            <div id="firebase-auth-status" class="error" role="status" aria-live="polite" hidden></div>
+            <button class="submit" type="button" data-firebase-google data-session-url="{{ route('firebase.session') }}" style="margin-top:12px;background:#fff;color:#263252;border:1px solid #dce1ef;box-shadow:none">Continue with Google</button>
             <p class="foot">New to Tech Market? <a href="{{ route('register') }}">Create an account</a></p>
         </div></div>
     </section>
@@ -54,5 +56,7 @@
 document.querySelectorAll('[data-password-toggle]').forEach((button)=>button.addEventListener('click',()=>{const input=document.getElementById(button.dataset.passwordToggle);const showing=input.type==='password';input.type=showing?'text':'password';button.textContent=showing?'Hide':'Show';button.setAttribute('aria-label',`${showing?'Hide':'Show'} password`);button.setAttribute('aria-pressed',String(showing));}));
 const authMenu=document.getElementById('auth-menu');const authToggle=document.querySelector('.auth-menu-toggle');const authBackdrop=document.querySelector('.auth-menu-backdrop');const closeAuthMenu=()=>{authMenu.classList.remove('is-open');authBackdrop.classList.remove('is-open');authToggle.setAttribute('aria-expanded','false');authToggle.setAttribute('aria-label','Open menu');};authToggle.addEventListener('click',()=>{const open=!authMenu.classList.contains('is-open');authMenu.classList.toggle('is-open',open);authBackdrop.classList.toggle('is-open',open);authToggle.setAttribute('aria-expanded',String(open));authToggle.setAttribute('aria-label',open?'Close menu':'Open menu');});authBackdrop.addEventListener('click',closeAuthMenu);authMenu.querySelectorAll('a').forEach(link=>link.addEventListener('click',closeAuthMenu));document.addEventListener('keydown',event=>{if(event.key==='Escape')closeAuthMenu();});
 </script>
+<script>window.firebaseConfig = @js(config('firebase.web'));</script>
+<script type="module" src="{{ asset('js/firebase-auth.js') }}"></script>
 </body>
 </html>

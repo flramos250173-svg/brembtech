@@ -2,11 +2,17 @@
 
 namespace Tests\Feature;
 
-use Illuminate\Support\Facades\Storage;
+use App\Services\NeocitiesStorage;
+use App\Models\User;
+use App\Services\FirebaseIdTokenVerifier;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Mockery;
 use Tests\TestCase;
 
 class ExampleTest extends TestCase
 {
+    use RefreshDatabase;
+
     /**
      * A basic test example.
      */
@@ -17,14 +23,29 @@ class ExampleTest extends TestCase
         $response->assertStatus(200);
     }
 
-    public function test_public_uploads_use_laravels_local_storage_link(): void
+    public function test_public_uploads_use_neocities_urls(): void
     {
-        $disk = Storage::disk('public');
+        $url = app(NeocitiesStorage::class)->publicUrl('products/example.jpg');
 
-        $this->assertSame(
-            storage_path('app/public/products/example.jpg'),
-            $disk->path('products/example.jpg')
-        );
-        $this->assertStringEndsWith('/storage/products/example.jpg', $disk->url('products/example.jpg'));
+        $this->assertSame('https://felix123.neocities.org/products/example.jpg', $url);
+    }
+
+    public function test_existing_laravel_account_can_be_linked_to_its_firebase_identity(): void
+    {
+        $user = User::factory()->create(['email' => 'legacy@example.com', 'role' => 'admin']);
+        $verifier = Mockery::mock(FirebaseIdTokenVerifier::class);
+        $verifier->shouldReceive('verify')->once()->with('valid-firebase-token')->andReturn([
+            'sub' => 'firebase-user-123',
+            'email' => 'legacy@example.com',
+            'email_verified' => false,
+        ]);
+        $this->app->instance(FirebaseIdTokenVerifier::class, $verifier);
+
+        $this->actingAs($user)
+            ->postJson(route('firebase.link'), ['id_token' => 'valid-firebase-token'])
+            ->assertOk()
+            ->assertJsonPath('profile.uid', 'firebase-user-123');
+
+        $this->assertDatabaseHas('users', ['id' => $user->id, 'firebase_uid' => 'firebase-user-123']);
     }
 }

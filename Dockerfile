@@ -49,6 +49,10 @@ RUN composer dump-autoload --optimize --no-scripts
 # ---------------------------------------------------------------------------
 FROM php:8.3-apache
 
+# Render mounts Docker service secret files with group 1000 permissions.
+RUN if ! getent group 1000 >/dev/null; then groupadd -g 1000 render-secrets; fi \
+    && usermod -a -G 1000 www-data
+
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         libfreetype6-dev \

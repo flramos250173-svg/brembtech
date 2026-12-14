@@ -87,7 +87,7 @@
                                 <td>
                                     <div class="um-person">
                                         @if($managedUser->profile_photo_path)
-                                            <img class="um-avatar" src="{{ asset('storage/' . $managedUser->profile_photo_path) }}" alt="">
+                                            <img class="um-avatar" src="{{ app(\App\Services\NeocitiesStorage::class)->publicUrl($managedUser->profile_photo_path) }}" alt="">
                                         @else
                                             <span class="um-avatar" aria-hidden="true">{{ strtoupper(substr($managedUser->name, 0, 1)) }}</span>
                                         @endif

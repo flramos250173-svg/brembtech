@@ -135,7 +135,7 @@
         @endif
 
         <form method="POST"
-              action="{{ route('password.email') }}">
+              action="{{ route('password.email') }}" data-firebase-reset>
             @csrf
 
             <div class="form-group">
@@ -163,6 +163,7 @@
                 Send Reset Link
             </button>
         </form>
+        <div id="firebase-auth-status" class="success-message" role="status" aria-live="polite" hidden></div>
 
         <a href="{{ route('login') }}" class="back-link">
             ← Back to Login
@@ -170,4 +171,6 @@
 
     </div>
 </div>
+<script>window.firebaseConfig = @js(config('firebase.web'));</script>
+<script type="module" src="{{ asset('js/firebase-auth.js') }}"></script>
 

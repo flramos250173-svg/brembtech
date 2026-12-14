@@ -416,7 +416,7 @@
                                     {{ str_replace('_', ' ', ucfirst($orderStatus)) }}
                                 </span>
                                 @if($order->delivery_proof_path)
-                                    <div style="margin-top:8px"><a href="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($order->delivery_proof_path) }}" target="_blank" rel="noopener"><img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($order->delivery_proof_path) }}" alt="Delivery proof for {{ $order->order_number }}" style="width:90px;height:70px;object-fit:cover;border-radius:6px"></a><br><small>Delivery proof</small></div>
+                                    <div style="margin-top:8px"><a href="{{ route('files.show', ['path' => $order->delivery_proof_path]) }}" target="_blank" rel="noopener"><img src="{{ route('files.show', ['path' => $order->delivery_proof_path]) }}" alt="Delivery proof for {{ $order->order_number }}" style="width:90px;height:70px;object-fit:cover;border-radius:6px"></a><br><small>Delivery proof</small></div>
                                 @endif
                                 @if($order->cancellation_status === 'delivery_cancelled')
                                     <div style="margin-top:8px"><strong>Delivery cancellation reason:</strong> {{ $order->cancellation_reason }}</div>

@@ -3,7 +3,10 @@
 namespace App\Services;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use RuntimeException;
 
 class FirestoreMirror
@@ -54,6 +57,9 @@ class FirestoreMirror
         if (! $initialized) {
             foreach (self::TABLES as $table) {
                 foreach (DB::table($table)->orderBy('id')->get()->map(fn ($row) => (array) $row) as $row) {
+                    if ($table === 'users' && $this->hashPlaintextPassword($row)) {
+                        DB::table('users')->where('id', $row['id'])->update(['password' => $row['password']]);
+                    }
                     $this->store->set($table, (string) $row['id'], $row);
                 }
             }
@@ -63,18 +69,58 @@ class FirestoreMirror
         }
 
         $rowsByTable = [];
-        foreach (self::TABLES as $table) $rowsByTable[$table] = $this->store->all($table);
+        foreach (self::TABLES as $table) {
+            $rowsByTable[$table] = $this->store->all($table);
+            if ($table === 'users') {
+                foreach ($rowsByTable[$table] as &$row) {
+                    if ($this->hashPlaintextPassword($row) && isset($row['id'])) {
+                        // Upgrade old plaintext credentials in place so neither SQLite nor logs retain them.
+                        $this->store->set('users', (string) $row['id'], $row);
+                    }
+                }
+                unset($row);
+            }
+        }
 
         DB::transaction(function () use ($rowsByTable): void {
             foreach (self::DELETE_ORDER as $table) DB::table($table)->delete();
 
             foreach (self::TABLES as $table) {
-                foreach (array_chunk($rowsByTable[$table], 250) as $rows) {
-                    if ($rows !== []) DB::table($table)->insertOrIgnore($rows);
+                $columns = array_flip(Schema::getColumnListing($table));
+                $groups = [];
+
+                foreach ($rowsByTable[$table] as $row) {
+                    $row = array_intersect_key($row, $columns);
+                    ksort($row);
+                    $signature = implode("\0", array_keys($row));
+                    $groups[$signature][] = $row;
+                }
+
+                foreach ($groups as $rows) {
+                    foreach (array_chunk($rows, 250) as $chunk) {
+                        try {
+                            DB::table($table)->insertOrIgnore($chunk);
+                        } catch (QueryException) {
+                            // QueryException includes bound values, so do not log or chain it here.
+                            throw new RuntimeException('Firestore restore failed for collection '.$table.'; SQL row values were redacted.');
+                        }
+                    }
                 }
             }
         });
 
         return 'Restored relational query cache from Firestore.';
+    }
+
+    private function hashPlaintextPassword(array &$row): bool
+    {
+        $password = $row['password'] ?? null;
+        if (! is_string($password) || $password === '' || password_get_info($password)['algo'] !== null) {
+            return false;
+        }
+
+        $row['password'] = Hash::make($password);
+
+        return true;
     }
 }

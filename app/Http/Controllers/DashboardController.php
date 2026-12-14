@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\ActivityLog;
-use App\Services\FirebaseStorage;
+use App\Services\NeocitiesStorage;
 use Illuminate\Http\Request;
 
 class DashboardController extends Controller
@@ -88,7 +88,7 @@ class DashboardController extends Controller
         return view('dashboards.delivery', compact('orders', 'activeCount', 'recentLogs'));
     }
 
-    public function submitDeliveryRequirements(Request $request, FirebaseStorage $files)
+    public function submitDeliveryRequirements(Request $request, NeocitiesStorage $files)
     {
         $user = $request->user();
         abort_unless(
@@ -161,7 +161,7 @@ class DashboardController extends Controller
         return view('profile.edit', ['user' => auth()->user()]);
     }
 
-    public function updateProfile(Request $request, FirebaseStorage $files)
+    public function updateProfile(Request $request, NeocitiesStorage $files)
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],

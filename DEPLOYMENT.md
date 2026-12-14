@@ -2,7 +2,7 @@
 
 The application builds as a Docker image and deploys from GitHub to Render's
 free web-service tier. Firestore is the durable store for marketplace records,
-Firebase Storage keeps uploads, and SQLite is rebuilt as a local query cache on
+Neocities keeps uploads, and SQLite is rebuilt as a local query cache on
 each service start. Firebase Authentication handles sign-in.
 
 ## Deploy from GitHub to Render
@@ -21,7 +21,8 @@ each service start. Firebase Authentication handles sign-in.
    seeds or updates the matching Firebase Auth admin account and the Laravel
    admin row.
 5. In Firebase Console for project `app-73-3070b`, create the Firestore
-   database and Firebase Storage bucket if they do not exist. Add the Render
+   database if it does not exist. Set `NEOCITIES_API_KEY` in the Render service
+   environment, then add the Render
    service hostname under **Authentication → Settings → Authorized domains**.
    The app enables email/password sign-in and seeds the admin account at
    startup. Configure Google once in Firebase Console with its OAuth client ID
@@ -49,7 +50,7 @@ server-managed users collection and cannot be changed by a client profile write.
 The Firestore sync command seeds collections from the current SQLite database
 on its first run. On later starts it restores the disposable SQLite query cache
 from Firestore. The Render free filesystem is ephemeral and the app stores new
-uploads in Firebase Storage; temporary local sessions are expected to reset
+uploads in Neocities; temporary local sessions are expected to reset
 after an instance restart. Free web services can sleep after inactivity and
 have a cold start when the next request arrives.
 
@@ -58,14 +59,13 @@ their Firebase account does not exist yet, the app creates it after Laravel
 validates the existing credentials, then links the Firebase UID to the existing
 Laravel role and data.
 
-Grant the service account access to Firestore data, Firebase Storage objects,
-and Firebase Authentication administration. The key file must be named exactly
+Grant the service account access to Firestore data and Firebase Authentication
+administration. The key file must be named exactly
 `firebase-service.json` in Render Secret Files. Never commit the file or copy it
 into the image. If the current deployment has an attached disk, first deploy
-this code while that disk is still attached: startup copies its existing uploads
-into Firebase Storage. After that deploy succeeds, switch the Blueprint service
-to the free plan and remove the disk. Do not detach the disk before the copy is
-complete.
+this code while that disk is still attached: startup recovers Firestore data.
+Remove the disk only after confirming legacy uploads have been moved to
+Neocities and verified.
 
 ## Local development
 
@@ -92,8 +92,8 @@ instead of putting production secrets in GitHub.
   SQLite, Composer, and Node dependencies and builds Vite assets.
 - **Health check fails:** inspect service logs. Confirm the Secret File name,
   Firebase service-account project, Firestore database, and service-account IAM
-  permissions for Firestore, Storage, and Firebase Authentication.
-- **Uploads return 404:** confirm the Firebase Storage bucket exists and the
-  service account can read and write objects.
+  permissions for Firestore and Firebase Authentication.
+- **Uploads fail:** confirm `NEOCITIES_API_KEY` is set in Render and the site
+  has room and permits the uploaded file type.
 - **Data disappears:** inspect Firestore collections and verify `FIRESTORE_SYNC_ENABLED=true`.
   Do not rely on SQLite or the Render filesystem for durable data on the free tier.

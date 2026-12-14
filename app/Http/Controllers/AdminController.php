@@ -7,7 +7,7 @@ use App\Models\Payment;
 use App\Models\Product;
 use App\Models\User;
 use App\Models\ActivityLog;
-use App\Services\FirebaseStorage;
+use App\Services\NeocitiesStorage;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rules\Password as PasswordRule;
 use App\Support\SellerOrderTrendReport;
@@ -156,7 +156,7 @@ class AdminController extends Controller
         return view('admin.users', compact('buyers', 'deliveryUsers', 'sellers'));
     }
 
-    public function deliveryDocument(User $user, string $type, FirebaseStorage $files)
+    public function deliveryDocument(User $user, string $type, NeocitiesStorage $files)
     {
         abort_unless($user->role === 'delivery', 404);
         $path = match ($type) {

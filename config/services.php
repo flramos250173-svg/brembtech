@@ -1,4 +1,4 @@
-<?php
+?php
 
 return [
 
@@ -33,6 +33,11 @@ return [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),
             'channel' => env('SLACK_BOT_USER_DEFAULT_CHANNEL'),
         ],
+    ],
+
+    'neocities' => [
+        'api_key' => env('NEOCITIES_API_KEY'),
+        'site_url' => env('NEOCITIES_SITE_URL', 'https://felix123.neocities.org/'),
     ],
 
 ];

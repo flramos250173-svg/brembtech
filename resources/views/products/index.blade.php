@@ -427,7 +427,7 @@
             @endif
         </div>
         @if($featuredProduct && $featuredProduct->image_path)
-            <img class="shop-hero-art" src="{{ app(\App\Services\FirebaseStorage::class)->publicUrl($featuredProduct->image_path) }}" alt="{{ $featuredProduct->name }}">
+            <img class="shop-hero-art" src="{{ app(\App\Services\NeocitiesStorage::class)->publicUrl($featuredProduct->image_path) }}" alt="{{ $featuredProduct->name }}">
         @else
             <img class="shop-hero-art" src="{{ asset('images/tmk-logo.png') }}" alt="Tech Market logo">
         @endif
@@ -469,7 +469,7 @@
                 <div class="product-image">
                     @if ($product->image_path)
                         <img
-                            src="{{ app(\App\Services\FirebaseStorage::class)->publicUrl($product->image_path) }}"
+                            src="{{ app(\App\Services\NeocitiesStorage::class)->publicUrl($product->image_path) }}"
                             alt="{{ $product->name }}"
                             loading="lazy"
                             onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"

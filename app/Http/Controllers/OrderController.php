@@ -7,7 +7,7 @@ use App\Models\ActivityLog;
 use App\Models\Product;
 use App\Models\User;
 use App\Services\FirestoreMirror;
-use App\Services\FirebaseStorage;
+use App\Services\NeocitiesStorage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Support\SellerOrderTrendReport;
@@ -347,7 +347,7 @@ class OrderController extends Controller
         return back()->with('success', 'Na-update ang delivery assignment.');
     }
 
-    public function updateDeliveryStatus(Request $request, Order $order, FirebaseStorage $files)
+    public function updateDeliveryStatus(Request $request, Order $order, NeocitiesStorage $files)
     {
         $data = $request->validate([
             'status' => ['required', 'in:out_for_delivery,delivered'],

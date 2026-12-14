@@ -178,7 +178,7 @@
 
                         @if($product->image_path)
                             <img
-                                src="{{ app(\App\Services\FirebaseStorage::class)->publicUrl($product->image_path) }}"
+                                src="{{ app(\App\Services\NeocitiesStorage::class)->publicUrl($product->image_path) }}"
                                 alt="{{ $product->name }}"
                                 loading="lazy"
                             >

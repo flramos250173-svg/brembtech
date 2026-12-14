@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Product;
-use App\Services\FirebaseStorage;
+use App\Services\NeocitiesStorage;
 use Illuminate\Http\Request;
 
 class ProductController extends Controller
@@ -66,7 +66,7 @@ class ProductController extends Controller
         return view('seller.products.create', compact('product'));
     }
 
-    public function store(Request $request, FirebaseStorage $files)
+    public function store(Request $request, NeocitiesStorage $files)
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:150'],
@@ -113,7 +113,7 @@ class ProductController extends Controller
         return redirect()->route('seller.products.index')->with('success', 'Naidagdag ang bagong product.');
     }
 
-    public function update(Request $request, Product $product, FirebaseStorage $files)
+    public function update(Request $request, Product $product, NeocitiesStorage $files)
     {
         $this->ensureSellerOwns($product);
 

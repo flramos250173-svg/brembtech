@@ -28,10 +28,6 @@ chmod -R ug+rwX bootstrap/cache storage
 # default, so this is safe; for multiple instances move this to a release step.
 php artisan migrate --force --no-interaction
 
-# Preserve any uploads from an existing mounted disk before moving to the free
-# tier. This is a no-op on a fresh free instance.
-php artisan app:firebase-storage-migrate
-
 # Rebuild the disposable local query cache from Firestore, or seed Firestore on
 # the first boot from an existing SQLite database.
 php artisan app:firestore-sync

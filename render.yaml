@@ -55,14 +55,16 @@ services:
         value: AIzaSyAU89KAOsXoYf5XxBn59vf7ZiuLhMM8B2U
       - key: FIREBASE_AUTH_DOMAIN
         value: app-73-3070b.firebaseapp.com
-      - key: FIREBASE_STORAGE_BUCKET
-        value: app-73-3070b.firebasestorage.app
       - key: FIREBASE_MESSAGING_SENDER_ID
         value: "975341005076"
       - key: FIREBASE_APP_ID
         value: 1:975341005076:web:57b499862e440d41af3a01
       - key: FIREBASE_MEASUREMENT_ID
         value: G-R9REV5VGL8
+      - key: NEOCITIES_SITE_URL
+        value: https://felix123.neocities.org/
+      - key: NEOCITIES_API_KEY
+        sync: false
       - key: FIREBASE_CREDENTIALS
         value: /etc/secrets/firebase-service.json
       - key: FIRESTORE_SYNC_ENABLED

@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Services\FirebaseStorage;
+use App\Services\NeocitiesStorage;
 use App\Models\User;
 use App\Services\FirebaseIdTokenVerifier;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -23,15 +23,11 @@ class ExampleTest extends TestCase
         $response->assertStatus(200);
     }
 
-    public function test_public_uploads_use_firebase_storage_download_urls(): void
+    public function test_public_uploads_use_neocities_urls(): void
     {
-        config(['firebase.sync_enabled' => true]);
-        $url = app(FirebaseStorage::class)->publicUrl('products/example.jpg');
+        $url = app(NeocitiesStorage::class)->publicUrl('products/example.jpg');
 
-        $this->assertStringStartsWith(
-            'https://firebasestorage.googleapis.com/v0/b/app-73-3070b.firebasestorage.app/o/products%2Fexample.jpg?alt=media&token=',
-            $url
-        );
+        $this->assertSame('https://felix123.neocities.org/products/example.jpg', $url);
     }
 
     public function test_existing_laravel_account_can_be_linked_to_its_firebase_identity(): void

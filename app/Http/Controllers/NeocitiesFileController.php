@@ -4,37 +4,37 @@ namespace App\Http\Controllers;
 
 use App\Models\Order;
 use App\Models\User;
-use App\Services\FirebaseStorage;
+use App\Services\NeocitiesStorage;
 use Illuminate\Http\Request;
 
-class FirebaseFileController extends Controller
+class NeocitiesFileController extends Controller
 {
-    public function show(Request $request, FirebaseStorage $files)
+    public function show(Request $request, NeocitiesStorage $files)
     {
         $path = $request->validate(['path' => ['required', 'string', 'max:500']])['path'];
         $user = $request->user();
         $allowed = false;
 
-        if (str_starts_with($path, 'payment-proofs/')) {
+        if (str_starts_with($path, 'private/payment-proofs/')) {
             $order = Order::where('payment_proof', $path)
                 ->orWhereHas('payment', fn ($query) => $query->where('proof_path', $path))
                 ->first();
             $allowed = $order && ($user->role === 'admin'
                 || (int) $order->buyer_id === (int) $user->id
                 || $order->items()->where('seller_id', $user->id)->exists());
-        } elseif (str_starts_with($path, 'delivery-proofs/')) {
+        } elseif (str_starts_with($path, 'private/delivery-proofs/')) {
             $order = Order::where('delivery_proof_path', $path)->first();
             $allowed = $order && ($user->role === 'admin'
                 || (int) $order->buyer_id === (int) $user->id
                 || (int) $order->delivery_user_id === (int) $user->id
                 || $order->items()->where('seller_id', $user->id)->exists());
-        } elseif (str_starts_with($path, 'delivery-requirements/')) {
+        } elseif (str_starts_with($path, 'private/delivery-requirements/')) {
             $managedUser = User::where('delivery_id_document_path', $path)
                 ->orWhere('delivery_license_document_path', $path)->first();
             $allowed = $managedUser && ($user->role === 'admin' || (int) $managedUser->id === (int) $user->id);
         }
 
-        abort_unless($allowed && $files->exists($path), 404);
+        abort_unless($allowed, 404);
 
         return response($files->read($path))
             ->header('Content-Type', $files->mimeType($path))

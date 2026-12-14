@@ -4,7 +4,7 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\FirebaseAuthController;
-use App\Http\Controllers\FirebaseFileController;
+use App\Http\Controllers\NeocitiesFileController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\OrderController;
@@ -40,7 +40,7 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 Route::middleware('auth')->group(function () {
     Route::post('/auth/firebase/link', [FirebaseAuthController::class, 'link'])->name('firebase.link');
-    Route::get('/files/view', [FirebaseFileController::class, 'show'])->name('files.show');
+    Route::get('/files/view', [NeocitiesFileController::class, 'show'])->name('files.show');
     Route::post('/products/{product}/comments', [
         ProductCommentController::class, 'store'
     ])->name('products.comments.store');

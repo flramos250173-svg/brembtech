@@ -7,7 +7,7 @@ use App\Models\OrderItem;
 use App\Models\Payment;
 use App\Models\Product;
 use App\Services\FirestoreMirror;
-use App\Services\FirebaseStorage;
+use App\Services\NeocitiesStorage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -75,7 +75,7 @@ class CheckoutController extends Controller
         return view('checkout.payment-instructions', compact('order'));
     }
 
-    public function uploadPaymentProof(Request $request, Order $order, FirebaseStorage $files)
+    public function uploadPaymentProof(Request $request, Order $order, NeocitiesStorage $files)
     {
         $this->authorizeOrderOwnerOrAdmin($request, $order);
         abort_if($order->payment_method === 'cod', 422, 'Hindi kailangan ng receipt para sa COD.');

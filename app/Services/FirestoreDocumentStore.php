@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Http;
 
 class FirestoreDocumentStore
 {
-    private const SCOPE = 'https://www.googleapis.com/auth/datastore https://www.googleapis.com/auth/devstorage.read_write';
+    private const SCOPE = 'https://www.googleapis.com/auth/datastore';
 
     public function __construct(private FirebaseGoogleAccessToken $tokens) {}
 

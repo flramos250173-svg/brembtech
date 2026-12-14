@@ -61,6 +61,9 @@ included `Dockerfile` and `render.yaml` blueprint. Firestore persists marketplac
 records, Neocities persists uploads, and SQLite is restored as a local
 query cache on startup. See **[DEPLOYMENT.md](DEPLOYMENT.md)** for setup.
 
+For the role-by-role presentation flow and preflight checklist, see
+**[DEFENSE_DEMO_GUIDE.md](DEFENSE_DEMO_GUIDE.md)**.
+
 ## License
 
 MIT

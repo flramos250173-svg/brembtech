@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Exceptions\FirebaseUnavailableException;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
@@ -40,6 +41,21 @@ class FirebaseAdminAuth
         ]);
         if (! $updated->successful()) {
             throw new RuntimeException('Firebase could not update the administrator password with HTTP '.$updated->status().'.');
+        }
+    }
+
+    public function updatePassword(string $firebaseUid, string $password): void
+    {
+        $project = rawurlencode(config('firebase.project_id'));
+        $apiKey = rawurlencode(config('firebase.web.apiKey'));
+        $url = 'https://identitytoolkit.googleapis.com/v1/projects/'.$project.'/accounts:update?key='.$apiKey;
+        $response = $this->request()->post($url, [
+            'localId' => $firebaseUid,
+            'password' => $password,
+        ]);
+
+        if (! $response->successful()) {
+            throw new FirebaseUnavailableException('Firebase could not update the user password with HTTP '.$response->status().'.');
         }
     }
 

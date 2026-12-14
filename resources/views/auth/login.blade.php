@@ -57,6 +57,6 @@ document.querySelectorAll('[data-password-toggle]').forEach((button)=>button.add
 const authMenu=document.getElementById('auth-menu');const authToggle=document.querySelector('.auth-menu-toggle');const authBackdrop=document.querySelector('.auth-menu-backdrop');const closeAuthMenu=()=>{authMenu.classList.remove('is-open');authBackdrop.classList.remove('is-open');authToggle.setAttribute('aria-expanded','false');authToggle.setAttribute('aria-label','Open menu');};authToggle.addEventListener('click',()=>{const open=!authMenu.classList.contains('is-open');authMenu.classList.toggle('is-open',open);authBackdrop.classList.toggle('is-open',open);authToggle.setAttribute('aria-expanded',String(open));authToggle.setAttribute('aria-label',open?'Close menu':'Open menu');});authBackdrop.addEventListener('click',closeAuthMenu);authMenu.querySelectorAll('a').forEach(link=>link.addEventListener('click',closeAuthMenu));document.addEventListener('keydown',event=>{if(event.key==='Escape')closeAuthMenu();});
 </script>
 <script>window.firebaseConfig = @js(config('firebase.web'));</script>
-<script type="module" src="{{ asset('js/firebase-auth.js') }}"></script>
+<script type="module" src="{{ asset('js/firebase-auth.js?v=2') }}"></script>
 </body>
 </html>

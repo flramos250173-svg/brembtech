@@ -8,6 +8,7 @@ use App\Models\Product;
 use App\Models\User;
 use App\Models\ActivityLog;
 use App\Services\NeocitiesStorage;
+use App\Services\FirebaseAdminAuth;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rules\Password as PasswordRule;
 use App\Support\SellerOrderTrendReport;
@@ -202,13 +203,17 @@ class AdminController extends Controller
             : 'Tinanggihan ang requirements ni ' . $user->name . '.');
     }
 
-    public function updateUserPassword(Request $request, User $user)
+    public function updateUserPassword(Request $request, User $user, FirebaseAdminAuth $firebase)
     {
         abort_unless(in_array($user->role, ['buyer', 'delivery', 'seller'], true), 404);
 
         $data = $request->validate([
             'password' => ['required', 'confirmed', PasswordRule::min(8)],
         ]);
+
+        if (config('firebase.sync_enabled') && $user->firebase_uid) {
+            $firebase->updatePassword($user->firebase_uid, $data['password']);
+        }
 
         $user->password = $data['password'];
         $user->save();

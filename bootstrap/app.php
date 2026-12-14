@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Session\TokenMismatchException;
 use Illuminate\Support\Facades\Auth;
 use App\Exceptions\FirebaseUnavailableException;
+use App\Exceptions\NeocitiesUnavailableException;
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\TrackLastSeen;
 
@@ -26,7 +27,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->validateCsrfTokens(except: ['logout']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->render(function (FirebaseUnavailableException|\Illuminate\Http\Client\ConnectionException $exception, Request $request) {
+        $exceptions->render(function (FirebaseUnavailableException|NeocitiesUnavailableException|\Illuminate\Http\Client\ConnectionException $exception, Request $request) {
             report($exception);
 
             if ($request->expectsJson()) {
@@ -34,7 +35,7 @@ return Application::configure(basePath: dirname(__DIR__))
                     ->header('Retry-After', '30');
             }
 
-            return response('A connected service is temporarily unavailable. Please try again shortly.', 503)
+            return response()->view('errors.503', status: 503)
                 ->header('Retry-After', '30');
         });
 

@@ -43,13 +43,57 @@ if (!config?.apiKey || !config?.projectId) {
         return messages[error?.code] || error?.message || 'Sign-in failed. Please try again.';
     }
 
+    async function refreshCsrfToken() {
+        const response = await fetch(`${window.location.pathname}${window.location.search}`, {
+            method: 'GET',
+            credentials: 'same-origin',
+            cache: 'no-store',
+            headers: { Accept: 'text/html' },
+        });
+        if (!response.ok) throw new Error('Your session expired. Reload the page and try again.');
+
+        const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+        const token = page.querySelector('meta[name="csrf-token"]')?.content
+            || page.querySelector('input[name="_token"]')?.value;
+        if (!token) throw new Error('Could not refresh your session. Reload the page and try again.');
+
+        csrf = token;
+        const meta = document.querySelector('meta[name="csrf-token"]');
+        if (meta) meta.content = token;
+        document.querySelectorAll('input[name="_token"]').forEach((input) => { input.value = token; });
+    }
+
+    async function postFirebaseSession(endpoint, payload) {
+        const send = () => fetch(endpoint, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': csrf },
+            body: JSON.stringify(payload),
+        });
+        let response = await send();
+        if (response.status === 419) {
+            await refreshCsrfToken();
+            response = await send();
+        }
+
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.message || 'Could not start your session. Please reload and try again.');
+
+        return result;
+    }
+
     async function migrateLegacyLogin() {
-        const legacyResponse = await fetch(loginForm.action, {
+        const sendLegacyLogin = () => fetch(loginForm.action, {
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'text/html', 'X-CSRF-TOKEN': csrf },
             body: new URLSearchParams(new FormData(loginForm)),
         });
+        let legacyResponse = await sendLegacyLogin();
+        if (legacyResponse.status === 419) {
+            await refreshCsrfToken();
+            legacyResponse = await sendLegacyLogin();
+        }
         const loginUrl = new URL(loginForm.action, window.location.href);
         if (!legacyResponse.redirected || new URL(legacyResponse.url).pathname === loginUrl.pathname) {
             throw new Error('The email or password is incorrect.');
@@ -80,14 +124,10 @@ if (!config?.apiKey || !config?.projectId) {
             const { sendEmailVerification } = await import('https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js');
             await sendEmailVerification(user).catch(() => {});
         }
-        const response = await fetch(endpoint, {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': csrf },
-            body: JSON.stringify({ ...profile, id_token: await user.getIdToken() }),
+        const result = await postFirebaseSession(endpoint, {
+            ...profile,
+            id_token: await user.getIdToken(),
         });
-        const result = await response.json();
-        if (!response.ok) throw new Error(result.message || 'Could not start your session.');
 
         try {
             await setDoc(doc(firestore, 'profiles', user.uid), {

@@ -172,5 +172,5 @@
     </div>
 </div>
 <script>window.firebaseConfig = @js(config('firebase.web'));</script>
-<script type="module" src="{{ asset('js/firebase-auth.js') }}"></script>
+<script type="module" src="{{ asset('js/firebase-auth.js?v=2') }}"></script>
 

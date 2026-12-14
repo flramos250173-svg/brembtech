@@ -1,0 +1,5 @@
+@extends('errors.layout')
+@section('title', 'Session expired')
+@section('code', '419')
+@section('heading', 'Your session expired')
+@section('message', 'Reload the page to refresh your session, then try again.')

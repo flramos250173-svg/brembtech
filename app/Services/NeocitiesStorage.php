@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Exceptions\NeocitiesUnavailableException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -33,7 +34,7 @@ class NeocitiesStorage
             ->post('https://neocities.org/api/upload');
 
         if (! $response->successful() || $response->json('result') !== 'success') {
-            throw new RuntimeException('Neocities upload failed with HTTP '.$response->status().'.');
+            throw new NeocitiesUnavailableException('Neocities upload failed with HTTP '.$response->status().'.');
         }
 
         return $path;
@@ -56,7 +57,7 @@ class NeocitiesStorage
             ->post('https://neocities.org/api/delete', ['filenames[]' => $path]);
 
         if (! $response->successful() || $response->json('result') !== 'success') {
-            throw new RuntimeException('Neocities delete failed with HTTP '.$response->status().'.');
+            throw new NeocitiesUnavailableException('Neocities delete failed with HTTP '.$response->status().'.');
         }
     }
 
@@ -69,7 +70,7 @@ class NeocitiesStorage
             ->get('https://neocities.org/api/list', ['path' => $directory === '.' ? '/' : $directory]);
 
         if (! $response->successful() || $response->json('result') !== 'success') {
-            throw new RuntimeException('Neocities file lookup failed with HTTP '.$response->status().'.');
+            throw new NeocitiesUnavailableException('Neocities file lookup failed with HTTP '.$response->status().'.');
         }
 
         return collect($response->json('files', []))->contains(fn (array $file) => ($file['path'] ?? null) === $path);
@@ -86,7 +87,7 @@ class NeocitiesStorage
             ->get('https://neocities.org/api/download', ['path' => $path]);
 
         if (! $response->successful()) {
-            throw new RuntimeException('Neocities download failed with HTTP '.$response->status().'.');
+            throw new NeocitiesUnavailableException('Neocities download failed with HTTP '.$response->status().'.');
         }
 
         return $this->decrypt($response->body());
@@ -156,7 +157,7 @@ class NeocitiesStorage
     {
         $key = (string) config('services.neocities.api_key');
         if ($key === '') {
-            throw new RuntimeException('NEOCITIES_API_KEY is not configured.');
+            throw new NeocitiesUnavailableException('NEOCITIES_API_KEY is not configured.');
         }
 
         return $key;

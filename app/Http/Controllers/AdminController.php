@@ -7,9 +7,9 @@ use App\Models\Payment;
 use App\Models\Product;
 use App\Models\User;
 use App\Models\ActivityLog;
+use App\Services\FirebaseStorage;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rules\Password as PasswordRule;
-use Illuminate\Support\Facades\Storage;
 use App\Support\SellerOrderTrendReport;
 
 class AdminController extends Controller
@@ -156,7 +156,7 @@ class AdminController extends Controller
         return view('admin.users', compact('buyers', 'deliveryUsers', 'sellers'));
     }
 
-    public function deliveryDocument(User $user, string $type)
+    public function deliveryDocument(User $user, string $type, FirebaseStorage $files)
     {
         abort_unless($user->role === 'delivery', 404);
         $path = match ($type) {
@@ -164,9 +164,11 @@ class AdminController extends Controller
             'license' => $user->delivery_license_document_path,
             default => null,
         };
-        abort_unless($path && Storage::disk('local')->exists($path), 404);
+        abort_unless($path && $files->exists($path), 404);
 
-        return Storage::disk('local')->response($path);
+        return response($files->read($path))->header('Content-Type', $files->mimeType($path))
+            ->header('Content-Disposition', 'inline')->header('Cache-Control', 'private, no-store')
+            ->header('X-Content-Type-Options', 'nosniff');
     }
 
     public function reviewDeliveryRequirements(Request $request, User $user)

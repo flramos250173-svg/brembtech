@@ -234,8 +234,8 @@
             @if($order->delivery_proof_path)
                 <div class="buyer-order-note">
                     <strong>Delivery proof photo</strong><br>
-                    <a href="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($order->delivery_proof_path) }}" target="_blank" rel="noopener">
-                        <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($order->delivery_proof_path) }}" alt="Proof of delivery for order {{ $order->order_number }}" style="display:block;max-width:260px;max-height:220px;object-fit:contain;margin-top:8px;border-radius:8px">
+                    <a href="{{ route('files.show', ['path' => $order->delivery_proof_path]) }}" target="_blank" rel="noopener">
+                        <img src="{{ route('files.show', ['path' => $order->delivery_proof_path]) }}" alt="Proof of delivery for order {{ $order->order_number }}" style="display:block;max-width:260px;max-height:220px;object-fit:contain;margin-top:8px;border-radius:8px">
                     </a>
                 </div>
             @endif

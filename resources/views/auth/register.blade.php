@@ -175,7 +175,7 @@
             Create your account to get started.
         </p>
 
-        <form method="POST" action="{{ route('register') }}">
+        <form method="POST" action="{{ route('register') }}" data-firebase-register data-register-url="{{ route('firebase.register') }}">
             @csrf
 
             {{-- Name --}}
@@ -298,6 +298,7 @@
                 Create Account
             </button>
         </form>
+        <div id="firebase-auth-status" class="field-error" role="status" aria-live="polite" hidden></div>
 
         <p class="login-text">
             Already have an account?
@@ -334,5 +335,7 @@
     roleSelect.addEventListener('change', updateDeliveryContactFields);
     updateDeliveryContactFields();
 </script>
+<script>window.firebaseConfig = @js(config('firebase.web'));</script>
+<script type="module" src="{{ asset('js/firebase-auth.js') }}"></script>
 </body>
 </html>

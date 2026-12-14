@@ -59,7 +59,7 @@
                 @method('PUT')
                 <div class="profile-photo-row">
                     @if($user->profile_photo_path)
-                        <img class="profile-photo" src="{{ asset('storage/' . $user->profile_photo_path) }}" alt="Profile photo of {{ $user->name }}">
+                        <img class="profile-photo" src="{{ app(\App\Services\FirebaseStorage::class)->publicUrl($user->profile_photo_path) }}" alt="Profile photo of {{ $user->name }}">
                     @else
                         <div class="profile-photo profile-photo-placeholder" aria-label="No profile photo">{{ strtoupper(substr($user->name, 0, 1)) }}</div>
                     @endif

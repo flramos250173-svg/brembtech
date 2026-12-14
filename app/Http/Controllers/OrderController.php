@@ -6,6 +6,8 @@ use App\Models\Order;
 use App\Models\ActivityLog;
 use App\Models\Product;
 use App\Models\User;
+use App\Services\FirestoreMirror;
+use App\Services\FirebaseStorage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Support\SellerOrderTrendReport;
@@ -178,6 +180,7 @@ class OrderController extends Controller
                     'status' => 'refund_pending',
                     'notes' => 'Buyer cancelled before seller approval. Check the transaction and process a refund manually if funds were received.',
                 ]);
+                if ($paymentId = $lockedOrder->payment()->value('id')) app(FirestoreMirror::class)->syncAfterCommit('payments', $paymentId);
             }
 
             $this->restoreOrderStock($lockedOrder);
@@ -237,6 +240,7 @@ class OrderController extends Controller
                     'status' => 'refund_pending',
                     'notes' => 'Seller declined the order. Check the transaction and process a refund manually if funds were received.',
                 ]);
+                if ($paymentId = $lockedOrder->payment()->value('id')) app(FirestoreMirror::class)->syncAfterCommit('payments', $paymentId);
             }
             $this->restoreOrderStock($lockedOrder);
             $this->logOrderAction($lockedOrder, 'order_rejected', $data['reason'], $request);
@@ -284,6 +288,7 @@ class OrderController extends Controller
                         'status' => 'refund_pending',
                         'notes' => 'Order cancellation approved. Refund must be handled manually.',
                     ]);
+                    if ($paymentId = $lockedOrder->payment()->value('id')) app(FirestoreMirror::class)->syncAfterCommit('payments', $paymentId);
                 }
             }
 
@@ -342,7 +347,7 @@ class OrderController extends Controller
         return back()->with('success', 'Na-update ang delivery assignment.');
     }
 
-    public function updateDeliveryStatus(Request $request, Order $order)
+    public function updateDeliveryStatus(Request $request, Order $order, FirebaseStorage $files)
     {
         $data = $request->validate([
             'status' => ['required', 'in:out_for_delivery,delivered'],
@@ -351,7 +356,9 @@ class OrderController extends Controller
         abort_unless((int) $order->delivery_user_id === (int) auth()->id(), 403);
         abort_unless(auth()->user()->delivery_requirements_status === 'approved', 403, 'Kailangan munang aprubahan ng admin ang iyong ID at lisensya.');
 
-        $proofPath = $request->file('delivery_proof')?->store('delivery-proofs', 'public');
+        $proofPath = $request->file('delivery_proof')
+            ? $files->upload($request->file('delivery_proof'), 'delivery-proofs')
+            : null;
 
         DB::transaction(function () use ($order, $data, $proofPath, $request) {
             $lockedOrder = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
@@ -415,6 +422,7 @@ class OrderController extends Controller
             $product = Product::withTrashed()->whereKey($item->product_id)->lockForUpdate()->first();
             if ($product) {
                 $product->increment('stock', $item->quantity);
+                app(FirestoreMirror::class)->syncAfterCommit('products', $product->id);
             }
         }
     }

@@ -1172,7 +1172,7 @@ body.sidebar-open {
         @auth
             <a class="header-account" href="{{ route('profile.edit') }}" aria-label="My Information for {{ auth()->user()->name }}">
                 @if(auth()->user()->profile_photo_path)
-                    <img class="header-avatar" src="{{ asset('storage/' . auth()->user()->profile_photo_path) }}" alt="">
+                    <img class="header-avatar" src="{{ app(\App\Services\FirebaseStorage::class)->publicUrl(auth()->user()->profile_photo_path) }}" alt="">
                 @else
                     <span class="header-avatar" aria-hidden="true">{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}</span>
                 @endif

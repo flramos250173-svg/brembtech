@@ -542,7 +542,7 @@
                         <p style="margin-bottom: 0; margin-top: 10px;">
                             <a
                                 class="receipt-link"
-                                href="{{ asset('storage/' . $order->payment_proof) }}"
+                                href="{{ route('files.show', ['path' => $order->payment_proof]) }}"
                                 target="_blank"
                                 rel="noopener noreferrer"
                             >

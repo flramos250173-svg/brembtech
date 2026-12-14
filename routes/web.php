@@ -3,6 +3,8 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\FirebaseAuthController;
+use App\Http\Controllers\FirebaseFileController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\OrderController;
@@ -18,7 +20,11 @@ Route::get('/products/{product}', [ProductController::class, 'show'])
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-    Route::post('/login', [AuthController::class, 'login']);
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
+    Route::post('/auth/firebase/session', [FirebaseAuthController::class, 'session'])
+        ->middleware('throttle:10,1')->name('firebase.session');
+    Route::post('/auth/firebase/register', [FirebaseAuthController::class, 'register'])
+        ->middleware('throttle:5,1')->name('firebase.register');
 
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
     Route::post('/register', [AuthController::class, 'register']);
@@ -33,6 +39,8 @@ Route::middleware('guest')->group(function () {
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 Route::middleware('auth')->group(function () {
+    Route::post('/auth/firebase/link', [FirebaseAuthController::class, 'link'])->name('firebase.link');
+    Route::get('/files/view', [FirebaseFileController::class, 'show'])->name('files.show');
     Route::post('/products/{product}/comments', [
         ProductCommentController::class, 'store'
     ])->name('products.comments.store');

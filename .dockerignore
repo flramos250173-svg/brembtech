@@ -5,6 +5,7 @@
 .env
 .env.*
 !.env.example
+firebase-service.json
 *.log
 node_modules
 vendor

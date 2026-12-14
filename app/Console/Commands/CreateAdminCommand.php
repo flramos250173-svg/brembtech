@@ -3,13 +3,14 @@
 namespace App\Console\Commands;
 
 use App\Models\User;
+use App\Services\FirebaseAdminAuth;
 use Illuminate\Console\Command;
 
 class CreateAdminCommand extends Command
 {
     /**
      * Render's free plan has no Shell access, so this command is run on boot
-     * with ADMIN_EMAIL / ADMIN_PASSWORD to create or promote an admin account.
+     * with ADMIN_EMAIL / ADMIN_PASSWORD to create or promote both admin records.
      *
      * @var string
      */
@@ -23,7 +24,7 @@ class CreateAdminCommand extends Command
      */
     protected $description = 'Create an administrator account or promote an existing user';
 
-    public function handle(): int
+    public function handle(FirebaseAdminAuth $firebase): int
     {
         $email = $this->option('email') ?: env('ADMIN_EMAIL');
 
@@ -45,27 +46,40 @@ class CreateAdminCommand extends Command
             $user->forceFill(['role' => 'admin'])->save();
 
             $this->info("Promoted {$email} to admin.");
+        } else {
+            $password = $this->option('password') ?: env('ADMIN_PASSWORD');
 
-            return self::SUCCESS;
+            if (! $password) {
+                $this->warn("User {$email} does not exist and no admin password was provided; skipping.");
+
+                return self::SUCCESS;
+            }
+
+            $user = User::create([
+                'name' => $this->option('name') ?: env('ADMIN_NAME', 'Administrator'),
+                'email' => $email,
+                'password' => $password, // hashed by the model cast
+                'role' => 'admin',
+                'email_verified_at' => now(),
+            ]);
+
+            $this->info("Created admin account {$email}.");
         }
 
         $password = $this->option('password') ?: env('ADMIN_PASSWORD');
-
-        if (! $password) {
-            $this->warn("User {$email} does not exist and no admin password was provided; skipping.");
-
-            return self::SUCCESS;
+        if ($password && config('firebase.sync_enabled')) {
+            $firebase->upsertPasswordAccount($email, $password, $this->option('name') ?: env('ADMIN_NAME', 'Administrator'));
+            $this->info('Seeded the matching Firebase Authentication admin account.');
+            if ($firebase->enableGoogleProviderIfConfigured()) {
+                $this->info('Enabled the existing Google sign-in provider configuration.');
+            } else {
+                $this->warn('Google sign-in needs its OAuth client configured once in Firebase Console.');
+            }
+        } elseif (! $password) {
+            $this->warn('ADMIN_PASSWORD is not set; Firebase admin account was not seeded.');
+        } else {
+            $this->info('Firestore/Firebase sync is disabled; skipped Firebase admin provisioning.');
         }
-
-        User::create([
-            'name' => $this->option('name') ?: env('ADMIN_NAME', 'Administrator'),
-            'email' => $email,
-            'password' => $password, // hashed by the model cast
-            'role' => 'admin',
-            'email_verified_at' => now(),
-        ]);
-
-        $this->info("Created admin account {$email}.");
 
         return self::SUCCESS;
     }

@@ -171,7 +171,7 @@
                     @if($isEditing && $product->image_path)
                         <div class="current-product-image">
                             <p>Kasalukuyang larawan</p>
-                            <img src="{{ asset('storage/' . $product->image_path) }}" alt="{{ $product->name }}">
+                            <img src="{{ app(\App\Services\FirebaseStorage::class)->publicUrl($product->image_path) }}" alt="{{ $product->name }}">
                         </div>
                     @endif
                     <input

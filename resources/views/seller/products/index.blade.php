@@ -51,7 +51,7 @@
                         @if ($product->image_path)
                             <img
                                 class="product-image"
-                                src="{{ asset('storage/' . $product->image_path) }}"
+                                src="{{ app(\App\Services\FirebaseStorage::class)->publicUrl($product->image_path) }}"
                                 alt="{{ $product->name }}"
                                 loading="lazy"
                             >

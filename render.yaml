@@ -6,15 +6,11 @@ services:
   - type: web
     name: brembtech
     runtime: docker
-    plan: starter
+    plan: free
     region: singapore
     dockerfilePath: ./Dockerfile
     healthCheckPath: /up
     autoDeployTrigger: commit
-    disk:
-      name: brembtech-data
-      mountPath: /var/www/html/storage
-      sizeGB: 1
     envVars:
       - key: APP_NAME
         value: Bremb E-Commerce
@@ -37,10 +33,10 @@ services:
       - key: DB_CONNECTION
         value: sqlite
       - key: DB_DATABASE
-        value: /var/www/html/storage/app/database.sqlite
+        value: /tmp/brembtech.sqlite
 
       - key: SESSION_DRIVER
-        value: database
+        value: file
       - key: SESSION_SECURE_COOKIE
         value: "true"
       - key: CACHE_STORE
@@ -52,8 +48,27 @@ services:
       - key: MAIL_MAILER
         value: log
 
-      # Optional bootstrap admin. Set these in the dashboard after the first
-      # deploy (ADMIN_PASSWORD only matters when the account does not exist).
+      # Firebase web configuration is public; the app uses it for Auth and Firestore.
+      - key: FIREBASE_PROJECT_ID
+        value: app-73-3070b
+      - key: FIREBASE_API_KEY
+        value: AIzaSyAU89KAOsXoYf5XxBn59vf7ZiuLhMM8B2U
+      - key: FIREBASE_AUTH_DOMAIN
+        value: app-73-3070b.firebaseapp.com
+      - key: FIREBASE_STORAGE_BUCKET
+        value: app-73-3070b.firebasestorage.app
+      - key: FIREBASE_MESSAGING_SENDER_ID
+        value: "975341005076"
+      - key: FIREBASE_APP_ID
+        value: 1:975341005076:web:57b499862e440d41af3a01
+      - key: FIREBASE_MEASUREMENT_ID
+        value: G-R9REV5VGL8
+      - key: FIREBASE_CREDENTIALS
+        value: /etc/secrets/firebase-service.json
+      - key: FIRESTORE_SYNC_ENABLED
+        value: "true"
+
+      # Bootstrap the Laravel admin and matching Firebase Auth credentials.
       - key: ADMIN_EMAIL
         sync: false
       - key: ADMIN_NAME

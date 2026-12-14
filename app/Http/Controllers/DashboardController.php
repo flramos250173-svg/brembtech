@@ -5,8 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\ActivityLog;
+use App\Services\FirebaseStorage;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 
 class DashboardController extends Controller
 {
@@ -88,7 +88,7 @@ class DashboardController extends Controller
         return view('dashboards.delivery', compact('orders', 'activeCount', 'recentLogs'));
     }
 
-    public function submitDeliveryRequirements(Request $request)
+    public function submitDeliveryRequirements(Request $request, FirebaseStorage $files)
     {
         $user = $request->user();
         abort_unless(
@@ -103,13 +103,9 @@ class DashboardController extends Controller
             'delivery_license_document' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
         ]);
 
-        $idPath = $request->file('delivery_id_document')->store('delivery-requirements/' . $user->id, 'local');
-        $licensePath = $request->file('delivery_license_document')->store('delivery-requirements/' . $user->id, 'local');
-        foreach ([$user->delivery_id_document_path, $user->delivery_license_document_path] as $oldPath) {
-            if ($oldPath) {
-                Storage::disk('local')->delete($oldPath);
-            }
-        }
+        $idPath = $files->upload($request->file('delivery_id_document'), 'delivery-requirements/' . $user->id);
+        $licensePath = $files->upload($request->file('delivery_license_document'), 'delivery-requirements/' . $user->id);
+        $oldDocuments = [$user->delivery_id_document_path, $user->delivery_license_document_path];
 
         $user->update([
             'phone' => $data['phone'],
@@ -119,6 +115,9 @@ class DashboardController extends Controller
             'delivery_requirements_status' => 'pending',
             'delivery_requirements_note' => null,
         ]);
+        foreach ($oldDocuments as $oldPath) {
+            if ($oldPath) $files->delete($oldPath);
+        }
         ActivityLog::create([
             'user_id' => $user->id,
             'action' => 'delivery_requirements_submitted',
@@ -162,7 +161,7 @@ class DashboardController extends Controller
         return view('profile.edit', ['user' => auth()->user()]);
     }
 
-    public function updateProfile(Request $request)
+    public function updateProfile(Request $request, FirebaseStorage $files)
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
@@ -176,11 +175,11 @@ class DashboardController extends Controller
         $photo = $request->file('profile_photo');
         unset($data['profile_photo']);
         if ($photo) {
-            $data['profile_photo_path'] = $photo->store('profile-photos', 'public');
+            $data['profile_photo_path'] = $files->upload($photo, 'profile-photos', true);
         }
         $user->update($data);
         if ($photo && $oldPhoto) {
-            Storage::disk('public')->delete($oldPhoto);
+            $files->delete($oldPhoto);
         }
         ActivityLog::create([
             'user_id' => auth()->id(),

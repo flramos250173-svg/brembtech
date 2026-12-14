@@ -1,0 +1,41 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class Order extends Model
+{
+    // Adjust this list to match the columns in your existing orders table.
+    protected $fillable = [
+        'user_id',
+        'product_id',
+        'quantity',
+        'total',
+        'status',
+        'buyer_note',
+        'payment_method',
+        'payment_status',
+        'payment_reference',
+        'payment_proof',
+        'payment_rejection_reason',
+    ];
+
+    protected $casts = [
+        'total' => 'decimal:2',
+        'quantity' => 'integer',
+    ];
+
+    // The order belongs to the buyer who placed it.
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    // The order belongs to one product in this starter implementation.
+    public function product(): BelongsTo
+    {
+        return $this->belongsTo(Product::class);
+    }
+}

@@ -1,0 +1,7 @@
+// Laravel 11: idagdag sa withMiddleware() sa bootstrap/app.php:
+$middleware->alias([
+    'role' => \App\Http\Middleware\EnsureRole::class,
+]);
+
+// Laravel 10: idagdag sa $middlewareAliases sa app/Http/Kernel.php:
+// 'role' => \App\Http\Middleware\EnsureRole::class,

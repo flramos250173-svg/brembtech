@@ -1,0 +1,39 @@
+<?php
+
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\Seller\PaymentVerificationController;
+
+// Keep your existing home/product/admin/seller routes.
+// Merge these examples into routes/web.php; do not duplicate existing route names.
+
+// Checkout and order placement are available only to signed-in users.
+Route::middleware('auth')->group(function () {
+    Route::get('/checkout/{product}', [CheckoutController::class, 'create'])
+        ->name('checkout.create');
+
+    Route::post('/checkout/{product}', [CheckoutController::class, 'store'])
+        ->name('checkout.store');
+
+    Route::get('/orders/{order}/payment', [CheckoutController::class, 'paymentInstructions'])
+        ->name('orders.payment');
+
+    Route::post('/orders/{order}/payment-proof', [CheckoutController::class, 'uploadPaymentProof'])
+        ->name('orders.payment-proof');
+});
+
+// Sellers can review manual payments for orders that include their products.
+Route::middleware(['auth', 'role:seller'])->prefix('seller')->name('seller.')->group(function () {
+    Route::get('/payments', [PaymentVerificationController::class, 'index'])
+        ->name('payments');
+
+    Route::post('/payments/{payment}/verify', [PaymentVerificationController::class, 'verify'])
+        ->name('payments.verify');
+});
+
+// Logout should use POST and a CSRF-protected Blade form.
+// If this route already exists, keep only one copy.
+Route::post('/logout', [AuthController::class, 'logout'])
+    ->middleware('auth')
+    ->name('logout');

@@ -1,0 +1,17 @@
+// Idagdag sa existing app/Models/User.php; huwag palitan ang buong User model.
+// Isama ang 'role', 'phone', 'address' sa $fillable kung ginagamit ang mass assignment.
+// Relationship methods:
+public function products()
+{
+    return $this->hasMany(\App\Models\Product::class, 'seller_id');
+}
+
+public function orders()
+{
+    return $this->hasMany(\App\Models\Order::class, 'buyer_id');
+}
+
+public function activityLogs()
+{
+    return $this->hasMany(\App\Models\ActivityLog::class);
+}

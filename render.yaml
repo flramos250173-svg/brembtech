@@ -40,7 +40,7 @@ services:
         value: /var/www/html/storage/app/database.sqlite
 
       - key: SESSION_DRIVER
-        value: file
+        value: database
       - key: SESSION_SECURE_COOKIE
         value: "true"
       - key: CACHE_STORE

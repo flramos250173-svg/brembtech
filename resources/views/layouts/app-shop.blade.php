@@ -848,7 +848,7 @@
 .products-page .products-grid {
     display: grid;
     width: 100%;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
     gap: 24px;
 }
 
@@ -862,12 +862,6 @@
     word-break: normal;
 }
 
-@media (min-width: 1200px) {
-    .products-page .products-grid {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-}
-
 @media (max-width: 760px) {
     .app-shell {
         display: block;
@@ -875,14 +869,7 @@
     }
 
     .products-page .products-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 12px;
-    }
-}
-
-@media (max-width: 480px) {
-    .products-page .products-grid {
-        grid-template-columns: 1fr;
     }
 }
 
@@ -1130,6 +1117,21 @@ body.sidebar-open {
 .guest-sidebar .guest-account-label { margin-top:25px; padding-top:18px; border-top:1px solid #344363; }
 .guest-sidebar .guest-register-link { margin-top:12px!important; background:linear-gradient(100deg,#6849ea,#287de8); color:#fff!important; font-weight:800; text-align:center; }
 .guest-sidebar .guest-register-link:hover { filter:brightness(1.08); }
+button, .btn, .sidebar a, .header-nav a, .store-links a { touch-action:manipulation; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+    outline: 3px solid #818cf8;
+    outline-offset: 3px;
+}
+img, video, canvas, svg { max-width:100%; }
+main { overflow-wrap:anywhere; }
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        scroll-behavior:auto !important;
+        animation-duration:.01ms !important;
+        animation-iteration-count:1 !important;
+        transition-duration:.01ms !important;
+    }
+}
 @media(max-width:760px) {
     .site-header.auth-header, .site-header.store-sidebar-header { height:auto; min-height:68px; margin:0; padding:12px 16px; }
     .store-sidebar-header .header-search { width:min(100%,520px); margin:0; }
@@ -1137,6 +1139,13 @@ body.sidebar-open {
     .app-shell.has-sidebar > .sidebar { min-height:0; }
     .auth-header .sidebar-toggle-bar, .store-sidebar-header .sidebar-toggle-bar { margin-right:10px; }
     .sidebar-brand { margin-right:40px!important; }
+}
+@media(max-width:380px) {
+    .site-header.auth-header, .site-header.store-sidebar-header { padding-right:12px; padding-left:12px; }
+    .brand-logo { gap:8px; font-size:15px; }
+    .brand-logo small { letter-spacing:1.6px; }
+    .store-sidebar-header .sidebar-toggle-bar { margin-right:0; }
+    .app-shell.has-sidebar { padding-right:8px; padding-left:8px; }
 }
 
 

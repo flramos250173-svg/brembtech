@@ -6,6 +6,7 @@
 @section('content')
 <style>
     .product-detail-page {
+        width: 100%;
         max-width: 1100px;
         margin: 0 auto;
     }
@@ -14,6 +15,7 @@
         display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
         gap: 30px;
+        min-width: 0;
         background: #fff;
         border: 1px solid #e5e7eb;
         border-radius: 18px;
@@ -34,6 +36,7 @@
     .detail-image img {
         display: block;
         width: 100%;
+        max-width: 100%;
         max-height: 390px;
         object-fit: contain;
     }
@@ -167,6 +170,7 @@
 
     .review-form select,
     .review-form textarea {
+        min-width: 0;
         width: 100%;
         padding: 12px;
         border: 1px solid #d1d5db;
@@ -245,10 +249,14 @@
     }
 
     @media (max-width: 750px) {
+        .product-detail-page {
+            padding: 0 2px;
+        }
+
         .product-detail-card {
             grid-template-columns: 1fr;
-            padding: 16px;
-            gap: 20px;
+            padding: clamp(14px, 4vw, 22px);
+            gap: clamp(16px, 4vw, 24px);
         }
 
         .detail-image {
@@ -269,6 +277,17 @@
 
         .detail-actions .btn {
             flex: 1 1 100%;
+        }
+    }
+
+    @media (max-width: 380px) {
+        .detail-image {
+            min-height: 190px;
+            padding: 12px;
+        }
+
+        .reviews-card {
+            padding: 14px;
         }
     }
 </style>

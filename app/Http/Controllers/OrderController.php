@@ -194,21 +194,30 @@ class OrderController extends Controller
     {
         $this->ensureSellerOwnsOrder($order);
 
-        DB::transaction(function () use ($order, $request) {
+        $result = DB::transaction(function () use ($order, $request) {
             $lockedOrder = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
-            abort_unless(
-                in_array($lockedOrder->status, ['pending_seller_approval', 'pending_payment'], true),
-                422,
-                'Ang order na ito ay naproseso na.'
-            );
-            abort_unless($lockedOrder->cancellation_status !== 'pending', 422, 'May pending cancellation request ang buyer. Suriin muna iyon.');
+            if (! in_array($lockedOrder->status, ['pending_seller_approval', 'pending_payment'], true)) {
+                return 'already_processed';
+            }
+            if ($lockedOrder->cancellation_status === 'pending') {
+                return 'pending_cancellation';
+            }
 
             $nextStatus = $lockedOrder->payment_method === 'cod' || $lockedOrder->payment_status === 'paid'
                 ? 'processing'
                 : 'pending_payment_approved';
             $lockedOrder->update(['status' => $nextStatus, 'seller_rejection_reason' => null]);
             $this->logOrderAction($lockedOrder, 'order_approved', 'Seller approved the order', $request);
+
+            return 'approved';
         });
+
+        if ($result === 'already_processed') {
+            return back()->with('error', 'This order has already been updated. Refresh the page to see its current status.');
+        }
+        if ($result === 'pending_cancellation') {
+            return back()->with('error', 'This order has a pending buyer cancellation request. Review it before approving the order.');
+        }
 
         return back()->with('success', 'Inaprubahan ang order.');
     }
@@ -220,14 +229,14 @@ class OrderController extends Controller
             'reason' => ['required', 'string', 'min:3', 'max:1000'],
         ]);
 
-        DB::transaction(function () use ($order, $data, $request) {
+        $result = DB::transaction(function () use ($order, $data, $request) {
             $lockedOrder = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
-            abort_unless(
-                in_array($lockedOrder->status, ['pending_seller_approval', 'pending_payment'], true),
-                422,
-                'Ang order na ito ay naproseso na.'
-            );
-            abort_unless($lockedOrder->cancellation_status !== 'pending', 422, 'May pending cancellation request ang buyer. Suriin muna iyon.');
+            if (! in_array($lockedOrder->status, ['pending_seller_approval', 'pending_payment'], true)) {
+                return 'already_processed';
+            }
+            if ($lockedOrder->cancellation_status === 'pending') {
+                return 'pending_cancellation';
+            }
             $refundReviewNeeded = in_array($lockedOrder->payment_status, ['paid', 'under_review'], true);
 
             $lockedOrder->update([
@@ -244,7 +253,16 @@ class OrderController extends Controller
             }
             $this->restoreOrderStock($lockedOrder);
             $this->logOrderAction($lockedOrder, 'order_rejected', $data['reason'], $request);
+
+            return 'rejected';
         });
+
+        if ($result === 'already_processed') {
+            return back()->with('error', 'This order has already been updated. Refresh the page to see its current status.');
+        }
+        if ($result === 'pending_cancellation') {
+            return back()->with('error', 'This order has a pending buyer cancellation request. Review it before rejecting the order.');
+        }
 
         return back()->with('success', 'Tinanggihan ang order at ibinalik ang stock.');
     }

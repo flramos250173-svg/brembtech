@@ -9,6 +9,18 @@ use Illuminate\Http\Request;
 
 class NeocitiesFileController extends Controller
 {
+    public function showPublic(Request $request, NeocitiesStorage $files)
+    {
+        $path = $request->validate(['path' => ['required', 'string', 'max:500']])['path'];
+        abort_unless($files->isPublicPath($path), 404);
+
+        return response($files->readPublic($path))
+            ->header('Content-Type', $files->mimeType($path))
+            ->header('Content-Disposition', 'inline')
+            ->header('Cache-Control', 'public, max-age=3600')
+            ->header('X-Content-Type-Options', 'nosniff');
+    }
+
     public function show(Request $request, NeocitiesStorage $files)
     {
         $path = $request->validate(['path' => ['required', 'string', 'max:500']])['path'];

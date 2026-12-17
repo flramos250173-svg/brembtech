@@ -23,11 +23,11 @@ class ExampleTest extends TestCase
         $response->assertStatus(200);
     }
 
-    public function test_public_uploads_use_neocities_urls(): void
+    public function test_public_uploads_use_the_application_image_proxy(): void
     {
         $url = app(NeocitiesStorage::class)->publicUrl('products/example.jpg');
 
-        $this->assertSame('https://felix123.neocities.org/products/example.jpg', $url);
+        $this->assertSame(route('files.public', ['path' => 'products/example.jpg']), $url);
     }
 
     public function test_existing_laravel_account_can_be_linked_to_its_firebase_identity(): void

@@ -18,6 +18,9 @@ Route::get('/', [ProductController::class, 'index'])->name('home');
 Route::get('/products/{product}', [ProductController::class, 'show'])
     ->name('products.show');
 
+Route::get('/files/public', [NeocitiesFileController::class, 'showPublic'])
+    ->name('files.public');
+
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');

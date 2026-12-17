@@ -21,12 +21,13 @@ class NeocitiesImageSyncTest extends TestCase
         config(['services.neocities.site_url' => 'https://felix123.neocities.org/']);
     }
 
-    public function test_a_neocities_path_and_its_full_url_both_render_as_the_public_url(): void
+    public function test_a_neocities_path_and_its_full_url_render_as_the_application_image_proxy(): void
     {
         $files = app(NeocitiesStorage::class);
-        $url = 'https://felix123.neocities.org/products/test-image.jpg';
+        $url = route('files.public', ['path' => 'products/test-image.jpg']);
 
         $this->assertSame($url, $files->publicUrl('products/test-image.jpg'));
+        $this->assertSame($url, $files->publicUrl('https://felix123.neocities.org/products/test-image.jpg'));
         $this->assertSame($url, $files->publicUrl($url));
         $this->assertNull($files->publicUrl('https://example.com/test-image.jpg'));
         $this->assertNull($files->publicUrl('private/payment-proofs/test-image.jpg'));
@@ -48,7 +49,7 @@ class NeocitiesImageSyncTest extends TestCase
         $store->shouldReceive('isEnabled')->once()->andReturn(true);
         $store->shouldReceive('setField')
             ->once()
-            ->with('products', (string) $product->id, 'image_path', 'https://felix123.neocities.org/products/test-image.jpg');
+            ->with('products', (string) $product->id, 'image_path', route('files.public', ['path' => 'products/test-image.jpg']));
 
         (new FirestoreMirror($store, app(NeocitiesStorage::class)))->syncPublicImageUrls();
     }

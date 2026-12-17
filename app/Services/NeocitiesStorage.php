@@ -88,6 +88,36 @@ class NeocitiesStorage
             throw new RuntimeException('Only private Neocities files can be read through the application.');
         }
 
+        return $this->decrypt($this->download($path));
+    }
+
+    public function readPublic(string $path): string
+    {
+        if (! $this->isPublicPath($path)) {
+            throw new RuntimeException('The Neocities file is not an allowed public image.');
+        }
+
+        return $this->download($path);
+    }
+
+    public function isPublicPath(string $path): bool
+    {
+        if (! preg_match('/\A(?:products|profile-photos)\/[A-Za-z0-9._\/-]+\z/D', $path)
+            || ! in_array(strtolower(pathinfo($path, PATHINFO_EXTENSION)), ['jpg', 'jpeg', 'png', 'webp'], true)) {
+            return false;
+        }
+
+        foreach (explode('/', $path) as $segment) {
+            if ($segment === '' || $segment === '.' || $segment === '..') {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private function download(string $path): string
+    {
         $response = Http::withToken($this->apiKey())
             ->timeout(30)
             ->get('https://neocities.org/api/download', ['path' => $path]);
@@ -96,7 +126,7 @@ class NeocitiesStorage
             throw new NeocitiesUnavailableException('Neocities download failed with HTTP '.$response->status().'.');
         }
 
-        return $this->decrypt($response->body());
+        return $response->body();
     }
 
     public function mimeType(string $path): string
@@ -117,15 +147,26 @@ class NeocitiesStorage
         }
 
         $managedPath = $this->managedPath($path);
-        if ($managedPath === null || str_starts_with($managedPath, 'private/')) {
+        if ($managedPath === null) {
+            $url = parse_url($path);
+            $appUrl = parse_url((string) config('app.url'));
+            if (($url['scheme'] ?? null) !== ($appUrl['scheme'] ?? 'http')
+                || strtolower($url['host'] ?? '') !== strtolower((string) ($appUrl['host'] ?? ''))
+                || ($url['path'] ?? null) !== '/files/public') {
+                return null;
+            }
+
+            parse_str($url['query'] ?? '', $query);
+            $managedPath = isset($query['path']) && is_string($query['path'])
+                ? $this->managedPath($query['path'])
+                : null;
+        }
+
+        if ($managedPath === null || ! $this->isPublicPath($managedPath)) {
             return null;
         }
 
-        if (filter_var($path, FILTER_VALIDATE_URL)) {
-            return $path;
-        }
-
-        return rtrim(config('services.neocities.site_url'), '/').'/'.implode('/', array_map('rawurlencode', explode('/', $managedPath)));
+        return route('files.public', ['path' => $managedPath]);
     }
 
     private function encrypt(string $contents): string
